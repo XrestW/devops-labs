@@ -49,30 +49,28 @@ jobs:
             ${{ secrets.DOCKERHUB_USERNAME }}/devops-lab-app:${{ github.sha }}
 
   deploy-to-vm:
-  runs-on: self-hosted
-  needs: docker-build-push
-  if: github.ref == 'refs/heads/main'
-  steps:
-    - name: Deploy via SSH
-      env:
-        SSH_PRIVATE_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
-        VM_HOST: ${{ secrets.DEPLOY_VM_HOST }}
-        VM_USER: ${{ secrets.DEPLOY_VM_USER }}
-        IMAGE: ${{ secrets.DOCKERHUB_USERNAME }}/devops-lab-app:latest
-      run: |
-        mkdir -p ~/.ssh
-        echo "$SSH_PRIVATE_KEY" > ~/.ssh/deploy_key
-        chmod 600 ~/.ssh/deploy_key
-        
-        ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no ${VM_USER}@${VM_HOST} \
-          "docker pull ${IMAGE} && \
-           docker stop devops-lab-app || true && \
-           docker rm devops-lab-app || true && \
-           docker run -d --name devops-lab-app -p 8081:8000 --restart unless-stopped ${IMAGE} && \
-           docker ps | grep devops-lab-app"
-        
-        rm ~/.ssh/deploy_key
+    runs-on: self-hosted
+    needs: docker-build-push
+    if: github.ref == 'refs/heads/main'
+    steps:
+      - name: Deploy via SSH
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          VM_HOST: ${{ secrets.DEPLOY_VM_HOST }}
+          VM_USER: ${{ secrets.DEPLOY_VM_USER }}
+          IMAGE: ${{ secrets.DOCKERHUB_USERNAME }}/devops-lab-app:latest
+        run: |
+          mkdir -p ~/.ssh
+          echo "$SSH_PRIVATE_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no ${VM_USER}@${VM_HOST} <<EOF
+          docker pull ${IMAGE}
+          docker stop devops-lab-app || true
+          docker rm devops-lab-app || true
+          docker run -d --name devops-lab-app -p 8081:8000 --restart unless-stopped ${IMAGE}
+          docker ps | grep devops-lab-app
+          EOF
+          rm ~/.ssh/deploy_key
 
-    - name: Health check
-      run: curl -f http://localhost:8081/health || exit 1
-
+      - name: Health check
+        run: curl -f http://localhost:8081/health || exit 1
