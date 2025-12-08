@@ -71,5 +71,7 @@ jobs:
           docker ps | grep devops-lab-app
           EOF
           rm ~/.ssh/deploy_key
+
+
           
       
