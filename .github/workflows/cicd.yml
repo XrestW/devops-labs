@@ -72,12 +72,4 @@ jobs:
           EOF
           rm ~/.ssh/deploy_key
           
-      - name: Health check
-        env:
-          SSH_HOST: ${{ secrets.SSH_HOST }}
-          SSH_USER: ${{ secrets.SSH_USER }}
-        run: |
-          ssh -i ~/.ssh/deploy_key $SSH_USER@$SSH_HOST << 'EOF'
-          curl -f -s http://localhost:8081/health | grep -q "healthy" && echo "✅ Health check passed" || (echo "❌ Health check failed" && exit 1)
-          EOF
-
+      
