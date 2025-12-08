@@ -71,6 +71,9 @@ jobs:
           docker ps | grep devops-lab-app
           EOF
           rm ~/.ssh/deploy_key
-
+          
+      - name: Wait for container startup (10 seconds)
+        run: sleep 10
+      
       - name: Health check
         run: curl -f http://192.168.0.91:8081/health || exit 1
